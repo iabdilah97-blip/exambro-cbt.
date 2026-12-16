@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ExamBro CBT Portal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Library Ringan via CDN: QR Scanner & Excel (SheetJS) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+
+  <!-- Firebase SDK v10 Compat (Ringan & Cepat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --navy: #0f2942;
+      --navy-dark: #091a2b;
+      --teal: #14b8a6;
+      --teal-dark: #0d9488;
+      --teal-soft: #e6fffa;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Top Header (Muncul setelah masuk ruang ujian / admin) */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #fff;
+      object-fit: contain;
+      padding: 2px;
+    }
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .topbar-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .btn-top {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Container & Card */
+    .container {
+      width: 100%;
+      max-width: 440px;
+      margin: 20px auto;
+      padding: 0 14px;
+      flex: 1;
+    }
+    .container.wide {
+      max-width: 680px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 8px 24px rgba(15, 41, 66, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    /* Badges & Shield Icon */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+    .shield-box {
+      width: 54px;
+      height: 54px;
+      margin: 12px auto;
+      border-radius: 15px;
+      background: linear-gradient(135deg, var(--navy), var(--teal-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(20, 184, 166, 0.25);
+    }
+    .center-head {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .center-head h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .center-head p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Schedule Box */
+    .schedule-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+    .schedule-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--navy);
+      text-transform: uppercase;
+    }
+    .status-badge {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .status-closed { background: var(--danger-soft); color: var(--danger); }
+    .status-open { background: var(--success-soft); color: var(--success); }
+    .schedule-note {
+      margin-top: 6px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    /* Note / Motivation Box */
+    .note-box {
+      background: #f0fdf9;
+      border: 1px solid #ccfbf1;
+      border-left: 4px solid var(--teal);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12px;
+      color: #115e59;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--teal);
+      background: #fff;
+    }
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-teal { background: #6ee7b7; color: #064e3b; }
+    .btn-teal-solid { background: var(--teal-dark); color: #fff; }
+    .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; border-radius: 8px; }
+
+    .divider {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 14px 0;
+      letter-spacing: 0.5px;
+    }
+
+    /* User Profile Strip */
+    .user-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    /* Info List */
+    .info-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .info-box h4 {
+      color: var(--navy);
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+    .info-box ol {
+      padding-left: 18px;
+      line-height: 1.5;
+    }
+
+    /* Admin Sections */
+    .admin-section {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .admin-section-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .switch-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal-dark);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Exam Fullscreen Lock View */
+    #view-exam {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+    }
+    .exam-bar {
+      background: var(--navy);
+      color: #fff;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .exam-iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    /* Cheat Warning Modal */
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 18px;
+      max-width: 390px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+    }
+
+    /* Install Banner */
+    #install-banner {
+      display: none;
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+    .badge-count {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+    }
+    table.mon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    table.mon-table th, table.mon-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Banner Instalasi PWA -->
+  <div id="install-banner">
+    <span>Instal <b>ExamBro CBT</b> agar layar terkunci penuh saat ujian.</span>
+    <button class="btn btn-teal-solid btn-sm" id="btn-install-pwa">Instal Aplikasi</button>
+  </div>
+
+  <!-- Top Header (Tampil setelah masuk ke Portal / Admin) -->
+  <header class="topbar hidden" id="main-topbar">
+    <div class="topbar-brand">
+      <img id="header-logo" src="./icon.svg" alt="Logo" />
+      <div>
+        <div class="topbar-title">ExamBro CBT Portal</div>
+        <div class="topbar-sub" id="header-instansi">Universal Exam Browser</div>
+      </div>
+    </div>
+    <button class="btn-top hidden" id="btn-open-admin" onclick="openAdminPanel()">⚙ Admin</button>
+  </header>
+
+  <!-- VIEW 0: PILIH / BUAT KODE INSTANSI (MULTI-TENANT) -->
+  <main class="container" id="view-tenant">
+    <div class="card">
+      <div class="center-head">
+        <span class="pill"><span class="pill-dot"></span> UNIVERSAL CBT PORTAL</span>
+        <div class="shield-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <h1>Pilih Ruang Instansi</h1>
+        <p>Masukkan Kode Sekolah / Instansi penyelenggara ujian untuk menghubungkan perangkat ke server ruang ujian.</p>
+      </div>
+
+      <div class="form-group">
+        <label>Kode Instansi / Sekolah</label>
+        <input type="text" id="input-tenant-code" placeholder="Contoh: SMKNHP atau SMAN1" style="text-transform:uppercase; font-weight:700;" />
+      </div>
+
+      <button class="btn btn-navy" onclick="connectTenant()">HUBUNGKAN KE RUANG UJIAN →</button>
+
+      <div class="divider">ATAU PENYELENGGARA BARU</div>
+
+      <button class="btn btn-outline" onclick="toggleNewTenantForm()">+ Daftarkan Ruang Ujian Instansi Baru</button>
+
+      <div id="new-tenant-box" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+        <div class="form-group">
+          <label>Buat Kode Instansi Unik (Tanpa Spasi)</label>
+          <input type="text" id="new-tenant-id" placeholder="Misal: SMKNHP2026" style="text-transform:uppercase;" />
+        </div>
+        <div class="form-group">
+          <label>Nama Sekolah / Instansi</label>
+          <input type="text" id="new-tenant-name" placeholder="Misal: SMK Nurulhidayah Pasundan" />
+        </div>
+        <div class="form-group">
+          <label>Password Admin Utama (Min. 4 Karakter)</label>
+          <input type="password" id="new-tenant-pass" placeholder="Buat password admin" />
+        </div>
+        <button class="btn btn-teal-solid" onclick="registerNewTenant()">Buat & Masuk sebagai Admin</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 1: GERBANG LOGIN PESERTA (Tanpa tombol Admin di pojok kanan atas) -->
+  <main class="container hidden" id="view-login">
+    <div class="card">
+      <div class="center-head">
+        <span class="pill"><span class="pill-dot"></span> AUTENTIKASI PESERTA CBT</span>
+        <div class="shield-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h1>Login Peserta Ujian</h1>
+        <p id="login-instansi-label">Silakan masuk menggunakan NIS / Username dan Password peserta untuk membuka halaman akses CBT.</p>
+      </div>
+
+      <!-- Kartu Jadwal -->
+      <div class="schedule-box">
+        <div class="schedule-head">
+          <span>JADWAL UJIAN HARI INI</span>
+          <span class="status-badge status-closed" id="login-sched-badge">Memuat...</span>
+        </div>
+        <div id="login-sched-date">Tanggal: -</div>
+        <div id="login-sched-time">Waktu Ujian: -</div>
+        <div class="schedule-note" id="login-sched-note">Memeriksa jadwal server...</div>
+      </div>
+
+      <div class="form-group">
+        <label>NIS / Username Peserta</label>
+        <input type="text" id="login-username" placeholder="Masukkan NIS atau Username" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" id="login-password" placeholder="Masukkan Password Anda" />
+          <button type="button" class="toggle-pass" onclick="togglePassVisibility()">👁</button>
+        </div>
+      </div>
+
+      <button class="btn btn-navy" id="btn-do-login" onclick="handleLogin()">MASUK KE RUANG UJIAN →</button>
+
+      <div class="info-box">
+        <h4>ⓘ Informasi Login:</h4>
+        <ol>
+          <li>Gunakan <b>NIS / Username</b> dan <b>Password</b> yang tercantum pada kartu peserta ujian.</li>
+          <li>Jika mengalami kendala login atau lupa password, segera lapor kepada pengawas ruang.</li>
+        </ol>
+        <div style="margin-top:10px; text-align:center;">
+          <a href="javascript:void(0)" onclick="changeTenant()" style="color:var(--teal-dark); font-size:11.5px; font-weight:700; text-decoration:none;">⇄ Ganti Kode Instansi (<span id="lbl-active-tenant">-</span>)</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: AKSES RUANG UJIAN (PORTAL MASUK SOAL) -->
+  <main class="container hidden" id="view-portal">
+    <div class="card">
+      <!-- Strip Profil Pengguna -->
+      <div class="user-strip">
+        <div class="user-info">
+          <div class="avatar" id="portal-avatar">P</div>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:var(--navy);" id="portal-user-name">Peserta</div>
+            <div style="font-size:11px; color:var(--muted);" id="portal-user-meta">ID: - • Kelas: -</div>
+          </div>
+        </div>
+        <button class="btn btn-danger-soft btn-sm" onclick="logoutUser()">↪ Keluar</button>
+      </div>
+
+      <div class="center-head">
+        <span class="pill"><span class="pill-dot"></span> CBT SECURE PORTAL</span>
+        <div class="shield-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h1>Akses Ruang Ujian</h1>
+        <p>Pindai QR Code dari pengawas atau tempel tautan ujian untuk memulai sesi CBT.</p>
+      </div>
+
+      <!-- Jadwal Pelaksanaan -->
+      <div class="schedule-box">
+        <div class="schedule-head">
+          <span>JADWAL HARI INI / PELAKSANAAN</span>
+          <span class="status-badge status-closed" id="portal-sched-badge">Waktu Habis</span>
+        </div>
+        <div id="portal-sched-date">Tanggal: -</div>
+        <div id="portal-sched-time">Waktu Ujian: -</div>
+        <div class="schedule-note" id="portal-sched-note">Sesi ujian pada hari ini telah ditutup.</div>
+      </div>
+
+      <!-- Catatan Singkat / Motivasi -->
+      <div class="note-box" id="portal-note-box">
+        Selamat mengerjakan ujian dengan jujur dan percaya diri!
+      </div>
+
+      <!-- Input Manual URL (Tampil jika diizinkan Admin) -->
+      <div id="manual-url-section">
+        <div class="form-group">
+          <label>Alamat Server / URL Google Forms Ujian</label>
+          <input type="text" id="input-exam-url" placeholder="https://docs.google.com/forms/d/e/..." />
+        </div>
+        <button class="btn btn-navy" id="btn-start-manual" onclick="startExamFromInput()">LANJUTKAN →</button>
+        <div class="divider">ATAU PILIH METODE</div>
+      </div>
+
+      <!-- Tombol Scan Kamera & Galeri -->
+      <button class="btn btn-teal" style="margin-bottom:10px;" onclick="openCameraScanner()">
+        📷 Scan Barcode / QR Code
+      </button>
+
+      <button class="btn btn-outline" id="btn-gallery-qr" onclick="triggerGalleryInput()">
+        🖼 Pilih dari Galeri
+      </button>
+      <input type="file" id="gallery-file-input" accept="image/*" class="hidden" onchange="handleGalleryQR(event)" />
+
+      <!-- Wadah Kamera QR Scanner -->
+      <div id="qr-reader-wrap" class="hidden" style="margin-top:14px; border-radius:12px; overflow:hidden; border:2px solid var(--teal);">
+        <div id="qr-reader" style="width:100%;"></div>
+        <button class="btn btn-danger btn-sm" style="width:100%; border-radius:0;" onclick="stopCameraScanner()">Tutup Kamera</button>
+      </div>
+
+      <div class="info-box">
+        <h4>ⓘ Petunjuk Penggunaan:</h4>
+        <ol>
+          <li>Gunakan <b>Scan Barcode / QR Code</b> untuk memindai kartu QR ujian dari proyektor maupun kertas.</li>
+          <li>Jika gambar barcode/QR tersimpan di HP, gunakan tombol <b>Pilih dari Galeri</b>.</li>
+          <li>Setelah soal terbuka, layar akan <b>dikunci penuh (Anti-Cheat)</b> hingga Anda selesai ujian.</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 3: PANEL PENGATURAN ADMIN (5 BAGIAN LENGKAP + MONITOR LIVE) -->
+  <main class="container wide hidden" id="view-admin">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:18px; color:var(--navy);">Pengaturan Admin CBT</h2>
+          <p style="font-size:12px; color:var(--muted);">Kode Instansi: <b id="admin-tenant-display">-</b></p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminPanel()">← Kembali ke Portal</button>
+      </div>
+
+      <!-- 1. PENGATURAN GERBANG LOGIN PESERTA -->
+      <div class="admin-section">
+        <div class="admin-section-title">1. PENGATURAN GERBANG LOGIN PESERTA</div>
+        <div class="switch-row">
+          <span>Wajib Login Sebelum Masuk Halaman Utama</span>
+          <input type="checkbox" id="cfg-require-login" checked />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px;">
+          <span style="font-size:12.5px; font-weight:700;">Daftar Akun Siswa <span class="badge-count" id="student-count-badge">0 Siswa</span></span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-teal-solid btn-sm" onclick="document.getElementById('excel-import-input').click()">⬆ Import Excel (.xlsx)</button>
+            <button class="btn btn-outline btn-sm" onclick="exportStudentsExcel()">⬇ Export Excel</button>
+            <input type="file" id="excel-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importStudentsExcel(event)" />
+          </div>
+        </div>
+
+        <textarea id="cfg-students-raw" rows="6" placeholder="Format per baris: NIS|Nama Lengkap|Kelas|Password"></textarea>
+        <p style="font-size:11px; color:var(--muted); margin-top:6px;">
+          Format per baris: <b>NIS|Nama Lengkap|Kelas|Password</b> (mendukung 900+ akun). Impor Excel mendukung kolom NIS/NISN, Nama, Kelas/Rombel, Password.
+        </p>
+      </div>
+
+      <!-- 2. JADWAL WAKTU SATU HARI -->
+      <div class="admin-section">
+        <div class="admin-section-title">2. JADWAL WAKTU SATU HARI (FORMAT 24 JAM WIB)</div>
+        <div class="form-group">
+          <label>Tanggal Ujian (1 Hari Saja - Opsional)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="date" id="cfg-sched-date" />
+            <button class="btn btn-outline btn-sm" onclick="setTodayDate()">Hari Ini</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Jam Mulai (24 Jam)</label>
+            <input type="text" id="cfg-start-time" placeholder="07:30" maxlength="5" />
+          </div>
+          <div class="form-group">
+            <label>Jam Berhenti (24 Jam)</label>
+            <input type="text" id="cfg-end-time" placeholder="09:30" maxlength="5" />
+          </div>
+        </div>
+        <button class="btn btn-danger-soft btn-sm" onclick="clearSchedule()">Kosongkan Jadwal (Kunci Akses Siswa)</button>
+      </div>
+
+      <!-- 3. MONITOR SISWA LIVE PER KELAS -->
+      <div class="admin-section">
+        <div class="admin-section-title">
+          <span>3. MONITOR UJIAN REAL-TIME (900+ SISWA)</span>
+          <button class="btn btn-outline btn-sm" onclick="loadMonitoringClasses()">Muat Kelas</button>
+        </div>
+        <div class="form-group">
+          <label>Pilih Kelas / Rombel untuk Dipantau</label>
+          <select id="mon-class-select" onchange="subscribeClassMonitoring()">
+            <option value="">-- Klik Muat Kelas --</option>
+          </select>
+        </div>
+        <div style="max-height:220px; overflow-y:auto;">
+          <table class="mon-table">
+            <thead>
+              <tr>
+                <th>NIS</th>
+                <th>Nama</th>
+                <th>Status</th>
+                <th>Pelanggaran</th>
+              </tr>
+            </thead>
+            <tbody id="mon-tbody">
+              <tr><td colspan="4" style="text-align:center; color:var(--muted);">Pilih kelas untuk melihat status siswa langsung.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. ATURAN ANTI-CHEAT & METODE MASUK SISWA -->
+      <div class="admin-section">
+        <div class="admin-section-title">4. ATURAN ANTI-CHEAT & METODE MASUK SISWA</div>
+        <div class="form-group">
+          <label>Batas Maksimal Pelanggaran (Pindah Tab / Aplikasi)</label>
+          <select id="cfg-max-violations">
+            <option value="1">1 Kali Pelanggaran (Langsung Kunci)</option>
+            <option value="2">2 Kali Pelanggaran</option>
+            <option value="3" selected>3 Kali Pelanggaran</option>
+            <option value="5">5 Kali Pelanggaran</option>
+            <option value="10">10 Kali Pelanggaran</option>
+          </select>
+        </div>
+        <div class="switch-row">
+          <span>Izinkan Siswa Input URL Manual</span>
+          <input type="checkbox" id="cfg-allow-manual" checked />
+        </div>
+        <div class="switch-row">
+          <span>Izinkan Pilih Barcode dari Galeri</span>
+          <input type="checkbox" id="cfg-allow-gallery" checked />
+        </div>
+        <div class="switch-row">
+          <span>Wajib Link Google Forms Resmi Saja</span>
+          <input type="checkbox" id="cfg-strict-gform" />
+        </div>
+      </div>
+
+      <!-- 5. LOGO INSTANSI, IDENTITAS & KEAMANAN ADMIN -->
+      <div class="admin-section">
+        <div class="admin-section-title">5. LOGO INSTANSI, IDENTITAS & KEAMANAN ADMIN</div>
+        <div class="form-group">
+          <label>Logo Sekolah / Instansi di Header</label>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img id="admin-logo-preview" src="./icon.svg" style="width:42px; height:42px; border-radius:8px; border:1px solid var(--border); object-fit:contain;" />
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('logo-upload-input').click()">Unggah Logo</button>
+            <button class="btn btn-outline btn-sm" onclick="resetDefaultLogo()">Logo Bawaan</button>
+            <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nama Sekolah / Instansi</label>
+          <input type="text" id="cfg-instansi-name" placeholder="Nama Sekolah / Instansi" />
+        </div>
+        <div class="form-group">
+          <label>Catatan Singkat di Halaman Siswa (Opsional)</label>
+          <textarea id="cfg-student-note" rows="2" placeholder="Pesan motivasi atau tata tertib singkat untuk siswa..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Ganti Password Admin Baru (Kosongkan jika tetap)</label>
+          <input type="password" id="cfg-new-admin-pass" placeholder="Minimal 4 karakter" />
+        </div>
+      </div>
+
+      <button class="btn btn-teal-solid" id="btn-save-admin" onclick="saveAdminSettings()">💾 Simpan & Terapkan Pengaturan</button>
+    </div>
+  </main>
+
+  <!-- VIEW 4: LAYAR UJIAN TERKUNCI (NO-CHEAT FULLSCREEN) -->
+  <section id="view-exam">
+    <div class="exam-bar">
+      <div>
+        <b id="exam-student-label">Peserta</b>
+        <span style="margin-left:8px; background:rgba(255,255,255,0.15); padding:2px 8px; border-radius:6px;" id="exam-violation-badge">Pelanggaran: 0/3</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-top" onclick="requestFullscreenLock()">⛶ Layar Penuh</button>
+        <button class="btn-top" style="background:var(--danger); border-color:var(--danger);" onclick="confirmFinishExam()">✔ Selesai Ujian</button>
+      </div>
+    </div>
+    <iframe id="exam-iframe" class="exam-iframe" sandbox="allow-forms allow-scripts allow-same-origin allow-popups"></iframe>
+  </section>
+
+  <!-- MODAL PERINGATAN PELANGGARAN & ALARM -->
+  <div class="overlay-modal" id="modal-violation">
+    <div class="modal-card">
+      <div style="font-size:42px; margin-bottom:8px;">🚨</div>
+      <h2 style="color:var(--danger); font-size:18px; margin-bottom:8px;">PERINGATAN PELANGGARAN!</h2>
+      <p style="font-size:13px; color:var(--text); line-height:1.5; margin-bottom:14px;" id="violation-msg">
+        Anda terdeteksi meninggalkan layar ujian atau membuka aplikasi lain!
+      </p>
+      <div id="violation-unlock-box" class="hidden" style="margin-bottom:14px;">
+        <p style="font-size:12px; color:var(--danger); font-weight:700; margin-bottom:8px;">Batas pelanggaran tercapai! Minta Pengawas memasukkan Password Admin untuk membuka kunci:</p>
+        <input type="password" id="supervisor-unlock-pass" placeholder="Password Admin / Pengawas" />
+      </div>
+      <button class="btn btn-danger" id="btn-resume-exam" onclick="resumeFromViolation()">Kembali ke Ujian</button>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI SELESAI UJIAN -->
+  <div class="overlay-modal" id="modal-finish">
+    <div class="modal-card">
+      <h2 style="color:var(--navy); font-size:18px; margin-bottom:8px;">Selesaikan & Keluar Ujian?</h2>
+      <p style="font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:16px;">
+        Pastikan Anda sudah menekan tombol <b>KIRIM / SUBMIT</b> di bagian paling bawah lembar soal sebelum keluar dari mode kunci.
+      </p>
+      <div class="grid-2">
+        <button class="btn btn-outline" onclick="closeFinishModal()">Batal</button>
+        <button class="btn btn-danger" onclick="finishExamNow()">Ya, Saya Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wadah tersembunyi untuk baca QR dari Galeri -->
+  <div id="qr-file-temp" class="hidden"></div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE (TERHUBUNG KE exambro-cbt-portal)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyA216bKQ1btvZzeOh_P3DyD-xqiAb6XJ2o",
+      authDomain: "exambro-cbt-portal.firebaseapp.com",
+      databaseURL: "https://exambro-cbt-portal-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "exambro-cbt-portal",
+      storageBucket: "exambro-cbt-portal.firebasestorage.app",
+      messagingSenderId: "528081364858",
+      appId: "1:528081364858:web:4409d6f6174fa598fe18c3"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // =========================================================================
+    // 2. STATE GLOBAL APLIKASI
+    // =========================================================================
+    let currentTenant = localStorage.getItem("exambro_tenant") || "";
+    let tenantConfig = {
+      instansiName: "ExamBro CBT Portal",
+      logoData: "./icon.svg",
+      adminPass: "admin123",
+      requireLogin: true,
+      schedDate: "",
+      startTime: "",
+      endTime: "",
+      maxViolations: 3,
+      allowManual: true,
+      allowGallery: true,
+      strictGform: false,
+      studentNote: "Kerjakan ujian dengan jujur, teliti, dan percaya diri."
+    };
+    let currentUser = null; // { nis, nama, kelas, isAdmin }
+    let html5QrScanner = null;
+    let isExamActive = false;
+    let violationCount = 0;
+    let alarmInterval = null;
+    let deferredPrompt = null;
+    let currentMonRef = null;
+
+    // =========================================================================
+    // 3. REGISTRASI SERVICE WORKER & PWA INSTALL PROMPT
+    // =========================================================================
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("install-banner").style.display = "flex";
+    });
+    document.getElementById("btn-install-pwa").addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("install-banner").style.display = "none";
+    });
+
+    // =========================================================================
+    // 4. INISIALISASI KONEKSI FIREBASE & ROUTING AWAL
+    // =========================================================================
+    auth.signInAnonymously().then(() => {
+      if (currentTenant) {
+        loadTenantAndProceed(currentTenant);
+      } else {
+        showView("view-tenant");
+      }
+    }).catch((err) => {
+      alert("Gagal terhubung ke server Firebase. Periksa koneksi internet atau Authorized Domains di Firebase.\n" + err.message);
+    });
+
+    function showView(viewId) {
+      ["view-tenant", "view-login", "view-portal", "view-admin"].forEach((id) => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(viewId).classList.remove("hidden");
+
+      const topbar = document.getElementById("main-topbar");
+      if (viewId === "view-portal" || viewId === "view-admin") {
+        topbar.classList.remove("hidden");
+      } else {
+        topbar.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 5. MANAJEMEN TENANT / KODE INSTANSI (MULTI-SEKOLAH)
+    // =========================================================================
+    function toggleNewTenantForm() {
+      document.getElementById("new-tenant-box").classList.toggle("hidden");
+    }
+
+    async function registerNewTenant() {
+      const code = document.getElementById("new-tenant-id").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const name = document.getElementById("new-tenant-name").value.trim();
+      const pass = document.getElementById("new-tenant-pass").value.trim();
+
+      if (!code || !name || pass.length < 4) {
+        return alert("Lengkapi Kode Instansi, Nama Sekolah, dan Password Admin (minimal 4 karakter).");
+      }
+
+      const snap = await db.ref(`tenants/${code}/config`).once("value");
+      if (snap.exists()) {
+        return alert("Kode Instansi tersebut sudah terdaftar. Gunakan kode lain atau masuk langsung.");
+      }
+
+      const initConfig = {
+        ...tenantConfig,
+        instansiName: name,
+        adminPass: pass
+      };
+      await db.ref(`tenants/${code}/config`).set(initConfig);
+      await db.ref(`tenants/${code}/users/Admin`).set({
+        nis: "Admin",
+        nama: "Administrator",
+        kelas: "Admin",
+        password: pass
+      });
+
+      localStorage.setItem("exambro_tenant", code);
+      currentTenant = code;
+      tenantConfig = initConfig;
+      currentUser = { nis: "Admin", nama: "Administrator", kelas: "Admin", isAdmin: true };
+      applyTenantUI();
+      openAdminPanel();
+    }
+
+    async function connectTenant() {
+      const code = document.getElementById("input-tenant-code").value.trim().toUpperCase();
+      if (!code) return alert("Masukkan Kode Instansi terlebih dahulu.");
+      await loadTenantAndProceed(code);
+    }
+
+    async function loadTenantAndProceed(code) {
+      const snap = await db.ref(`tenants/${code}/config`).once("value");
+      if (!snap.exists()) {
+        localStorage.removeItem("exambro_tenant");
+        showView("view-tenant");
+        return alert(`Kode Instansi "${code}" tidak ditemukan.`);
+      }
+
+      currentTenant = code;
+      localStorage.setItem("exambro_tenant", code);
+      tenantConfig = { ...tenantConfig, ...snap.val() };
+
+      // Pantau perubahan pengaturan real-time dari Admin
+      db.ref(`tenants/${code}/config`).on("value", (s) => {
+        if (s.exists()) {
+          tenantConfig = { ...tenantConfig, ...s.val() };
+          applyTenantUI();
+        }
+      });
+
+      applyTenantUI();
+
+      // Cek sesi login tersimpan
+      const savedUser = localStorage.getItem(`exambro_user_${code}`);
+      if (savedUser) {
+        currentUser = JSON.parse(savedUser);
+        enterPortal();
+      } else if (!tenantConfig.requireLogin) {
+        currentUser = { nis: "TAMU", nama: "Peserta Ujian", kelas: "UMUM", isAdmin: false };
+        enterPortal();
+      } else {
+        showView("view-login");
+      }
+    }
+
+    function changeTenant() {
+      localStorage.removeItem("exambro_tenant");
+      currentTenant = "";
+      currentUser = null;
+      showView("view-tenant");
+    }
+
+    function applyTenantUI() {
+      document.getElementById("header-instansi").textContent = tenantConfig.instansiName;
+      document.getElementById("header-logo").src = tenantConfig.logoData || "./icon.svg";
+      document.getElementById("lbl-active-tenant").textContent = currentTenant;
+      document.getElementById("portal-note-box").textContent = tenantConfig.studentNote || "Selamat mengerjakan ujian dengan jujur!";
+      document.getElementById("manual-url-section").classList.toggle("hidden", !tenantConfig.allowManual);
+      document.getElementById("btn-gallery-qr").classList.toggle("hidden", !tenantConfig.allowGallery);
+      updateScheduleDisplay();
+    }
+
+    // =========================================================================
+    // 6. VALIDASI JADWAL UJIAN (WIB)
+    // =========================================================================
+    function getScheduleStatus() {
+      if (!tenantConfig.startTime || !tenantConfig.endTime) {
+        return { open: false, label: "Terkunci", note: "Jadwal ujian belum dibuka oleh Admin.", dateStr: "-", timeStr: "-" };
+      }
+      const now = new Date();
+      const todayISO = now.toISOString().slice(0, 10);
+      const dateDisplay = tenantConfig.schedDate || todayISO;
+
+      if (tenantConfig.schedDate && tenantConfig.schedDate !== todayISO) {
+        return {
+          open: false,
+          label: "Di Luar Tanggal",
+          note: "Sesi ujian tidak dijadwalkan untuk hari ini.",
+          dateStr: dateDisplay,
+          timeStr: `${tenantConfig.startTime} - ${tenantConfig.endTime} WIB`
+        };
+      }
+
+      const [sh, sm] = tenantConfig.startTime.split(":").map(Number);
+      const [eh, em] = tenantConfig.endTime.split(":").map(Number);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const startMin = sh * 60 + sm;
+      const endMin = eh * 60 + em;
+
+      if (nowMin < startMin) {
+        return { open: false, label: "Belum Mulai", note: "Menunggu jam mulai ujian.", dateStr: dateDisplay, timeStr: `${tenantConfig.startTime} - ${tenantConfig.endTime} WIB` };
+      }
+      if (nowMin > endMin) {
+        return { open: false, label: "Waktu Habis", note: "Sesi ujian pada hari ini telah ditutup.", dateStr: dateDisplay, timeStr: `${tenantConfig.startTime} - ${tenantConfig.endTime} WIB` };
+      }
+      return { open: true, label: "Sesi Aktif", note: "Silakan pindai QR Code atau masuk ke ruang soal.", dateStr: dateDisplay, timeStr: `${tenantConfig.startTime} - ${tenantConfig.endTime} WIB` };
+    }
+
+    function updateScheduleDisplay() {
+      const st = getScheduleStatus();
+      ["login", "portal"].forEach((prefix) => {
+        const badge = document.getElementById(`${prefix}-sched-badge`);
+        badge.textContent = st.label;
+        badge.className = "status-badge " + (st.open ? "status-open" : "status-closed");
+        document.getElementById(`${prefix}-sched-date`).textContent = `Tanggal: ${st.dateStr}`;
+        document.getElementById(`${prefix}-sched-time`).textContent = `Waktu Ujian: ${st.timeStr}`;
+        const noteEl = document.getElementById(`${prefix}-sched-note`);
+        noteEl.textContent = st.note;
+        noteEl.style.color = st.open ? "var(--success)" : "var(--danger)";
+      });
+    }
+    setInterval(updateScheduleDisplay, 15000);
+
+    // =========================================================================
+    // 7. LOGIN PESERTA & ADMIN (OPTIMAL UNTUK 900+ AKUN)
+    // =========================================================================
+    function togglePassVisibility() {
+      const inp = document.getElementById("login-password");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    async function handleLogin() {
+      const userVal = document.getElementById("login-username").value.trim();
+      const passVal = document.getElementById("login-password").value.trim();
+      if (!userVal || !passVal) return alert("Masukkan NIS/Username dan Password.");
+
+      const btn = document.getElementById("btn-do-login");
+      btn.disabled = true;
+      btn.textContent = "Memeriksa Akun...";
+
+      try {
+        // Cek apakah login sebagai Admin
+        if (userVal.toLowerCase() === "admin" && passVal === tenantConfig.adminPass) {
+          currentUser = { nis: "Admin", nama: "Administrator", kelas: "Admin", isAdmin: true };
+          localStorage.setItem(`exambro_user_${currentTenant}`, JSON.stringify(currentUser));
+          enterPortal();
+          return;
+        }
+
+        // Ambil hanya 1 node milik NIS siswa tersebut (sangat ringan meski total siswa 900+)
+        const safeKey = userVal.replace(/[.#$\[\]\/]/g, "_");
+        const snap = await db.ref(`tenants/${currentTenant}/users/${safeKey}`).once("value");
+
+        if (!snap.exists()) {
+          alert("NIS / Username tidak terdaftar di instansi ini.");
+        } else {
+          const data = snap.val();
+          if (String(data.password) !== passVal) {
+            alert("Password salah. Periksa kembali kartu ujian Anda.");
+          } else {
+            currentUser = { nis: data.nis, nama: data.nama, kelas: data.kelas || "UMUM", isAdmin: false };
+            localStorage.setItem(`exambro_user_${currentTenant}`, JSON.stringify(currentUser));
+            enterPortal();
+          }
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "MASUK KE RUANG UJIAN →";
+      }
+    }
+
+    function enterPortal() {
+      document.getElementById("portal-avatar").textContent = currentUser.nama.charAt(0).toUpperCase();
+      document.getElementById("portal-user-name").textContent = currentUser.nama;
+      document.getElementById("portal-user-meta").textContent = `ID: ${currentUser.nis} • ${currentUser.kelas}`;
+      document.getElementById("btn-open-admin").classList.toggle("hidden", !currentUser.isAdmin);
+      showView("view-portal");
+    }
+
+    function logoutUser() {
+      stopCameraScanner();
+      localStorage.removeItem(`exambro_user_${currentTenant}`);
+      currentUser = null;
+      document.getElementById("login-password").value = "";
+      showView("view-login");
+    }
+
+    // =========================================================================
+    // 8. PEMINDAI QR KAMERA & GALERI + VALIDASI LINK
+    // =========================================================================
+    function openCameraScanner() {
+      const wrap = document.getElementById("qr-reader-wrap");
+      wrap.classList.remove("hidden");
+      html5QrScanner = new Html5Qrcode("qr-reader");
+      html5QrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          stopCameraScanner();
+          launchExamSession(decodedText);
+        }
+      ).catch((err) => {
+        wrap.classList.add("hidden");
+        alert("Tidak dapat mengakses kamera. Pastikan izin kamera aktif di browser.\n" + err);
+      });
+    }
+
+    function stopCameraScanner() {
+      if (html5QrScanner) {
+        html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+        html5QrScanner = null;
+      }
+      document.getElementById("qr-reader-wrap").classList.add("hidden");
+    }
+
+    function triggerGalleryInput() {
+      document.getElementById("gallery-file-input").click();
+    }
+
+    function handleGalleryQR(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const fileScanner = new Html5Qrcode("qr-file-temp");
+      fileScanner.scanFile(file, true)
+        .then((decodedText) => {
+          // Langsung mulai ujian tanpa membocorkan URL ke kolom input
+          launchExamSession(decodedText);
+        })
+        .catch(() => {
+          alert("QR Code tidak terbaca pada gambar tersebut. Pastikan gambar jelas dan tidak terpotong.");
+        })
+        .finally(() => {
+          event.target.value = "";
+        });
+    }
+
+    function startExamFromInput() {
+      const url = document.getElementById("input-exam-url").value.trim();
+      if (!url) return alert("Tempelkan tautan soal ujian terlebih dahulu.");
+      launchExamSession(url);
+    }
+
+    function launchExamSession(rawUrl) {
+      const st = getScheduleStatus();
+      if (!st.open && !currentUser.isAdmin) {
+        return alert(`Akses Ditolak: ${st.note}`);
+      }
+
+      let cleanUrl = rawUrl.trim();
+      if (!/^https?:\/\//i.test(cleanUrl)) {
+        return alert("Format QR / Tautan ujian tidak valid.");
+      }
+
+      if (tenantConfig.strictGform && !cleanUrl.includes("docs.google.com/forms")) {
+        return alert("Pengawas mewajibkan tautan resmi Google Forms saja.");
+      }
+
+      // Optimasi tampilan embed Google Forms
+      if (cleanUrl.includes("docs.google.com/forms") && !cleanUrl.includes("embedded=true")) {
+        cleanUrl += (cleanUrl.includes("?") ? "&" : "?") + "embedded=true";
+      }
+
+      // Aktifkan mode kunci layar & monitoring real-time
+      isExamActive = true;
+      violationCount = 0;
+      updateViolationUI();
+
+      document.getElementById("exam-student-label").textContent = `${currentUser.nama} (${currentUser.kelas})`;
+      document.getElementById("exam-iframe").src = cleanUrl;
+      document.getElementById("view-exam").style.display = "flex";
+
+      requestFullscreenLock();
+      reportMonitoringStatus("MENGERJAKAN", 0);
+    }
+
+    // =========================================================================
+    // 9. ANTI-CHEAT LOCK, ALARM WEB AUDIO & PENYELESAIAN UJIAN
+    // =========================================================================
+    function requestFullscreenLock() {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+
+    function startAlarmSound() {
+      if (alarmInterval) return;
+      const playBeep = () => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.35, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (e) {}
+      };
+      playBeep();
+      alarmInterval = setInterval(playBeep, 700);
+    }
+
+    function stopAlarmSound() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+
+    function triggerViolation(reason) {
+      if (!isExamActive || currentUser.isAdmin) return;
+      violationCount++;
+      updateViolationUI();
+      reportMonitoringStatus("MELANGGAR", violationCount);
+
+      const maxV = Number(tenantConfig.maxViolations) || 3;
+      const isLockedOut = violationCount >= maxV;
+
+      document.getElementById("violation-msg").textContent =
+        `${reason} (Pelanggaran ke-${violationCount} dari maksimal ${maxV}x).`;
+      document.getElementById("violation-unlock-box").classList.toggle("hidden", !isLockedOut);
+      document.getElementById("btn-resume-exam").textContent = isLockedOut ? "Buka Kunci dengan Password Admin" : "Saya Mengerti & Kembali ke Ujian";
+      document.getElementById("modal-violation").style.display = "flex";
+      startAlarmSound();
+    }
+
+    function updateViolationUI() {
+      const maxV = Number(tenantConfig.maxViolations) || 3;
+      document.getElementById("exam-violation-badge").textContent = `Pelanggaran: ${violationCount}/${maxV}`;
+    }
+
+    function resumeFromViolation() {
+      const maxV = Number(tenantConfig.maxViolations) || 3;
+      if (violationCount >= maxV) {
+        const supPass = document.getElementById("supervisor-unlock-pass").value.trim();
+        if (supPass !== tenantConfig.adminPass) {
+          return alert("Password Admin / Pengawas salah!");
+        }
+        violationCount = 0;
+        updateViolationUI();
+        document.getElementById("supervisor-unlock-pass").value = "";
+      }
+      stopAlarmSound();
+      document.getElementById("modal-violation").style.display = "none";
+      requestFullscreenLock();
+      reportMonitoringStatus("MENGERJAKAN", violationCount);
+    }
+
+    // Deteksi keluar tab, pindah aplikasi, minimize, atau split-screen
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isExamActive) {
+        triggerViolation("Terdeteksi keluar dari aplikasi atau berpindah tab.");
+      }
+    });
+    window.addEventListener("blur", () => {
+      if (isExamActive) {
+        triggerViolation("Layar ujian kehilangan fokus (notifikasi mengambang / split screen).");
+      }
+    });
+
+    function confirmFinishExam() {
+      document.getElementById("modal-finish").style.display = "flex";
+    }
+    function closeFinishModal() {
+      document.getElementById("modal-finish").style.display = "none";
+    }
+    function finishExamNow() {
+      isExamActive = false;
+      stopAlarmSound();
+      reportMonitoringStatus("SELESAI", violationCount);
+      document.getElementById("modal-finish").style.display = "none";
+      document.getElementById("view-exam").style.display = "none";
+      document.getElementById("exam-iframe").src = "about:blank";
+      document.getElementById("input-exam-url").value = "";
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function reportMonitoringStatus(status, violations) {
+      if (!currentTenant || !currentUser || currentUser.isAdmin) return;
+      const safeKelas = (currentUser.kelas || "UMUM").replace(/[.#$\[\]\/]/g, "_");
+      const safeNis = String(currentUser.nis).replace(/[.#$\[\]\/]/g, "_");
+      const ref = db.ref(`tenants/${currentTenant}/monitoring/${safeKelas}/${safeNis}`);
+      ref.set({
+        nis: currentUser.nis,
+        nama: currentUser.nama,
+        status: status,
+        pelanggaran: violations,
+        updatedAt: Date.now()
+      });
+      if (status === "MENGERJAKAN") {
+        ref.onDisconnect().update({ status: "TERPUTUS", updatedAt: Date.now() });
+      }
+    }
+
+    // =========================================================================
+    // 10. PANEL ADMIN: EXCEL IMPORT/EXPORT, LOGO KOMPRESI & MONITOR LIVE
+    // =========================================================================
+    async function openAdminPanel() {
+      if (!currentUser || !currentUser.isAdmin) return;
+      document.getElementById("admin-tenant-display").textContent = currentTenant;
+      document.getElementById("cfg-require-login").checked = tenantConfig.requireLogin !== false;
+      document.getElementById("cfg-sched-date").value = tenantConfig.schedDate || "";
+      document.getElementById("cfg-start-time").value = tenantConfig.startTime || "";
+      document.getElementById("cfg-end-time").value = tenantConfig.endTime || "";
+      document.getElementById("cfg-max-violations").value = String(tenantConfig.maxViolations || 3);
+      document.getElementById("cfg-allow-manual").checked = tenantConfig.allowManual !== false;
+      document.getElementById("cfg-allow-gallery").checked = tenantConfig.allowGallery !== false;
+      document.getElementById("cfg-strict-gform").checked = Boolean(tenantConfig.strictGform);
+      document.getElementById("cfg-instansi-name").value = tenantConfig.instansiName || "";
+      document.getElementById("cfg-student-note").value = tenantConfig.studentNote || "";
+      document.getElementById("admin-logo-preview").src = tenantConfig.logoData || "./icon.svg";
+
+      // Muat daftar siswa dari Firebase ke textarea
+      const snap = await db.ref(`tenants/${currentTenant}/users`).once("value");
+      const lines = [];
+      snap.forEach((child) => {
+        const u = child.val();
+        if (u && u.nis !== "Admin") {
+          lines.push(`${u.nis}|${u.nama}|${u.kelas || "UMUM"}|${u.password}`);
+        }
+      });
+      document.getElementById("cfg-students-raw").value = lines.join("\n");
+      document.getElementById("student-count-badge").textContent = `${lines.length} Siswa`;
+
+      showView("view-admin");
+    }
+
+    function closeAdminPanel() {
+      if (currentMonRef) {
+        currentMonRef.off();
+        currentMonRef = null;
+      }
+      enterPortal();
+    }
+
+    function setTodayDate() {
+      document.getElementById("cfg-sched-date").value = new Date().toISOString().slice(0, 10);
+    }
+
+    function clearSchedule() {
+      document.getElementById("cfg-sched-date").value = "";
+      document.getElementById("cfg-start-time").value = "";
+      document.getElementById("cfg-end-time").value = "";
+    }
+
+    // Kompresi logo otomatis agar sangat ringan di database & HP low-end
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 128;
+          const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/webp", 0.8);
+          tenantConfig.logoData = compressed;
+          document.getElementById("admin-logo-preview").src = compressed;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetDefaultLogo() {
+      tenantConfig.logoData = "./icon.svg";
+      document.getElementById("admin-logo-preview").src = "./icon.svg";
+    }
+
+    // Import Excel (.xlsx) mendukung 900+ baris siswa
+    function importStudentsExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        const parsed = [];
+        rows.forEach((r) => {
+          const nis = String(r.NIS || r.NISN || r["NIS/NISN"] || r.nis || Object.values(r)[0] || "").trim();
+          const nama = String(r.Nama || r["Nama Lengkap"] || r.nama || Object.values(r)[1] || "").trim();
+          const kelas = String(r.Kelas || r.Rombel || r["Kelas/Rombel"] || r.kelas || Object.values(r)[2] || "UMUM").trim();
+          let pass = String(r.Password || r.password || Object.values(r)[3] || "").trim();
+          if (!pass && nis) pass = nis.slice(-6);
+          if (nis && nama && nis.toLowerCase() !== "admin") {
+            parsed.push(`${nis}|${nama}|${kelas}|${pass}`);
+          }
+        });
+        document.getElementById("cfg-students-raw").value = parsed.join("\n");
+        document.getElementById("student-count-badge").textContent = `${parsed.length} Siswa`;
+        alert(`Berhasil membaca ${parsed.length} data siswa dari Excel. Klik "Simpan & Terapkan Pengaturan" untuk mengunggah ke server.`);
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = "";
+    }
+
+    function exportStudentsExcel() {
+      const raw = document.getElementById("cfg-students-raw").value.trim().split("\n");
+      const data = raw.filter(Boolean).map((line) => {
+        const [nis, nama, kelas, password] = line.split("|");
+        return { NIS: nis || "", "Nama Lengkap": nama || "", Kelas: kelas || "", Password: password || "" };
+      });
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Peserta_CBT");
+      XLSX.writeFile(wb, `Peserta_CBT_${currentTenant}.xlsx`);
+    }
+
+    async function saveAdminSettings() {
+      const btn = document.getElementById("btn-save-admin");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan ke Server...";
+
+      try {
+        const newPass = document.getElementById("cfg-new-admin-pass").value.trim();
+        if (newPass && newPass.length < 4) {
+          return alert("Password admin baru minimal 4 karakter.");
+        }
+
+        const updatedConfig = {
+          ...tenantConfig,
+          requireLogin: document.getElementById("cfg-require-login").checked,
+          schedDate: document.getElementById("cfg-sched-date").value,
+          startTime: document.getElementById("cfg-start-time").value.trim(),
+          endTime: document.getElementById("cfg-end-time").value.trim(),
+          maxViolations: Number(document.getElementById("cfg-max-violations").value),
+          allowManual: document.getElementById("cfg-allow-manual").checked,
+          allowGallery: document.getElementById("cfg-allow-gallery").checked,
+          strictGform: document.getElementById("cfg-strict-gform").checked,
+          instansiName: document.getElementById("cfg-instansi-name").value.trim() || "ExamBro CBT Portal",
+          studentNote: document.getElementById("cfg-student-note").value.trim(),
+          adminPass: newPass || tenantConfig.adminPass
+        };
+
+        // Parse 900+ baris siswa menjadi objek batch untuk sekali tulis (single atomic update)
+        const rawLines = document.getElementById("cfg-students-raw").value.trim().split("\n");
+        const usersPayload = {
+          Admin: { nis: "Admin", nama: "Administrator", kelas: "Admin", password: updatedConfig.adminPass }
+        };
+        let count = 0;
+        rawLines.forEach((line) => {
+          const parts = line.split("|").map((s) => s.trim());
+          if (parts.length >= 2 && parts[0] && parts[0].toLowerCase() !== "admin") {
+            const safeKey = parts[0].replace(/[.#$\[\]\/]/g, "_");
+            usersPayload[safeKey] = {
+              nis: parts[0],
+              nama: parts[1],
+              kelas: parts[2] || "UMUM",
+              password: parts[3] || parts[0].slice(-6)
+            };
+            count++;
+          }
+        });
+
+        await db.ref(`tenants/${currentTenant}/config`).set(updatedConfig);
+        await db.ref(`tenants/${currentTenant}/users`).set(usersPayload);
+
+        document.getElementById("student-count-badge").textContent = `${count} Siswa`;
+        document.getElementById("cfg-new-admin-pass").value = "";
+        alert(`Pengaturan berhasil disimpan! (${count} akun siswa aktif di server).`);
+      } catch (err) {
+        alert("Gagal menyimpan pengaturan: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 Simpan & Terapkan Pengaturan";
+      }
+    }
+
+    // Monitor Ujian Real-Time per Kelas
+    async function loadMonitoringClasses() {
+      const snap = await db.ref(`tenants/${currentTenant}/monitoring`).once("value");
+      const sel = document.getElementById("mon-class-select");
+      sel.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+      snap.forEach((child) => {
+        const opt = document.createElement("option");
+        opt.value = child.key;
+        opt.textContent = child.key;
+        sel.appendChild(opt);
+      });
+    }
+
+    function subscribeClassMonitoring() {
+      if (currentMonRef) currentMonRef.off();
+      const kelas = document.getElementById("mon-class-select").value;
+      const tbody = document.getElementById("mon-tbody");
+      if (!kelas) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Pilih kelas terlebih dahulu.</td></tr>';
+        return;
+      }
+
+      currentMonRef = db.ref(`tenants/${currentTenant}/monitoring/${kelas}`);
+      currentMonRef.on("value", (snap) => {
+        tbody.innerHTML = "";
+        snap.forEach((child) => {
+          const s = child.val();
+          const color = s.status === "MELANGGAR" || s.status === "TERPUTUS" ? "var(--danger)" : (s.status === "SELESAI" ? "var(--teal-dark)" : "var(--success)");
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${s.nis}</td>
+            <td><b>${s.nama}</b></td>
+            <td style="color:${color}; font-weight:700;">${s.status}</td>
+            <td>${s.pelanggaran || 0}x</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
