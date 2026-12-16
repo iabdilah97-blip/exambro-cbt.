@@ -1213,7 +1213,7 @@
       document.getElementById("portal-note-box").textContent = tenantConfig.studentNote || "Selamat mengerjakan ujian dengan jujur!";
       document.getElementById("manual-url-section").classList.toggle("hidden", !tenantConfig.allowManual);
       document.getElementById("btn-gallery-qr").classList.toggle("hidden", !tenantConfig.allowGallery);
-      updateScheduleDisplay();
+      updateLiveClocksAndSchedule();
     }
 
     // =========================================================================
