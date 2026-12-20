@@ -1352,13 +1352,22 @@
     }
 
     // =========================================================================
-    // 10. PEMINDAI QR KAMERA (DUKUNG LAPTOP & HP) & GALERI
+    // 10. PEMINDAI QR KAMERA (CEPAT, DUKUNG LAPTOP & HP) & GALERI
     // =========================================================================
     async function openCameraScanner() {
       const wrap = document.getElementById("qr-reader-wrap");
       wrap.classList.remove("hidden");
-      html5QrScanner = new Html5Qrcode("qr-reader");
-      const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+      html5QrScanner = new Html5Qrcode("qr-reader", {
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+      });
+      const config = {
+        fps: 20,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const size = Math.min(viewfinderWidth, viewfinderHeight) * 0.78;
+          return { width: size, height: size };
+        },
+        disableFlip: true
+      };
       const onSuccess = (decodedText) => {
         stopCameraScanner();
         launchExamSession(decodedText);
@@ -1373,9 +1382,12 @@
           await html5QrScanner.start({ facingMode: "user" }, config, onSuccess);
         } catch (err2) {
           wrap.classList.add("hidden");
-          const msg = (err2 && err2.name === "NotReadableError")
-            ? "Webcam sedang dipakai aplikasi lain (Zoom/Meet/Camera). Tutup aplikasi tersebut lalu coba lagi."
-            : "Tidak dapat membuka kamera: " + (err2 ? err2.message || err2 : "perangkat kamera tidak ditemukan.");
+          let msg = "Tidak dapat membuka kamera: " + (err2 ? err2.message || err2 : "perangkat kamera tidak ditemukan.");
+          if (err2 && err2.name === "NotAllowedError") {
+            msg = "Izin kamera diblokir browser. Klik ikon pengaturan/gembok di sebelah kiri alamat URL, ubah Camera ke Allow (Izinkan), lalu muat ulang halaman.";
+          } else if (err2 && err2.name === "NotReadableError") {
+            msg = "Webcam sedang dipakai aplikasi lain (Zoom/Meet/Camera). Tutup aplikasi tersebut lalu coba lagi.";
+          }
           showModernAlert("Kamera Tidak Tersedia", msg, "warn");
         }
       }
