@@ -1359,21 +1359,31 @@
     // =========================================================================
     // 10. PEMINDAI QR KAMERA & GALERI
     // =========================================================================
-    function openCameraScanner() {
+    function openCameraScanner() async function openCameraScanner() {
       const wrap = document.getElementById("qr-reader-wrap");
       wrap.classList.remove("hidden");
       html5QrScanner = new Html5Qrcode("qr-reader");
-      html5QrScanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          stopCameraScanner();
-          launchExamSession(decodedText);
+      const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+      const onSuccess = (decodedText) => {
+        stopCameraScanner();
+        launchExamSession(decodedText);
+      };
+
+      try {
+        // Coba kamera belakang dulu (untuk HP/tablet)
+        await html5QrScanner.start({ facingMode: "environment" }, config, onSuccess);
+      } catch (err1) {
+        try {
+          // Fallback otomatis ke webcam depan (untuk laptop/PC)
+          await html5QrScanner.start({ facingMode: "user" }, config, onSuccess);
+        } catch (err2) {
+          wrap.classList.add("hidden");
+          const msg = (err2 && err2.name === "NotReadableError")
+            ? "Webcam sedang dipakai aplikasi lain (Zoom/Meet/Camera). Tutup aplikasi tersebut lalu coba lagi."
+            : "Tidak dapat membuka kamera: " + (err2 ? err2.message || err2 : "perangkat kamera tidak ditemukan.");
+          showModernAlert("Kamera Tidak Tersedia", msg, "warn");
         }
-      ).catch(() => {
-        wrap.classList.add("hidden");
-        showModernAlert("Izin Kamera Diperlukan", "Browser tidak dapat membuka kamera. Pastikan izin kamera diizinkan pada pengaturan browser/aplikasi Anda.", "warn");
-      });
+      }
     }
 
     function stopCameraScanner() {
