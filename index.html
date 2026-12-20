@@ -446,7 +446,7 @@
       background: #fff;
     }
 
-    /* Tirai Penjaga Fullscreen (Menutup soal seketika jika layar penuh terlepas) */
+    /* Tirai Penjaga Fullscreen */
     #fullscreen-curtain {
       position: fixed;
       inset: 0;
@@ -604,7 +604,7 @@
     </div>
   </main>
 
-  <!-- VIEW 1: GERBANG LOGIN PESERTA (Tanpa tombol Admin di pojok kanan atas) -->
+  <!-- VIEW 1: GERBANG LOGIN PESERTA -->
   <main class="container hidden" id="view-login">
     <div class="card">
       <div class="center-head">
@@ -704,7 +704,7 @@
         Selamat mengerjakan ujian dengan jujur dan percaya diri!
       </div>
 
-      <!-- Input Manual URL (Tampil jika diizinkan Admin) -->
+      <!-- Input Manual URL -->
       <form id="manual-url-section" onsubmit="event.preventDefault(); startExamFromInput();">
         <div class="form-group">
           <label>Alamat Server / URL Google Forms Ujian</label>
@@ -902,7 +902,7 @@
     <iframe id="exam-iframe" class="exam-iframe" sandbox="allow-forms allow-scripts allow-same-origin allow-popups"></iframe>
   </section>
 
-  <!-- TIRAI PENJAGA LAYAR PENUH (Otomatis menutup soal jika mode fullscreen dilepas) -->
+  <!-- TIRAI PENJAGA LAYAR PENUH -->
   <div id="fullscreen-curtain">
     <div class="modal-card">
       <div class="modal-icon-circle icon-warn">🔒</div>
@@ -977,7 +977,7 @@
     const db = firebase.database();
 
     // =========================================================================
-    // 2. MODERN POP-UP DIALOG (PENGGANTI ALERT BROWSER) & KEYBOARD ENTER
+    // 2. MODERN POP-UP DIALOG & KEYBOARD ENTER
     // =========================================================================
     function showModernAlert(title, message, type = "info") {
       const iconEl = document.getElementById("modern-alert-icon");
@@ -1021,7 +1021,7 @@
       strictGform: false,
       studentNote: "Kerjakan ujian dengan jujur, teliti, dan percaya diri."
     };
-    let currentUser = null; // Disimpan di memori saja untuk peserta agar auto-logout saat keluar
+    let currentUser = null;
     let html5QrScanner = null;
     let isExamActive = false;
     let fullscreenWasEntered = false;
@@ -1077,7 +1077,6 @@
         topbar.classList.add("hidden");
       }
 
-      // Pasang state riwayat agar tombol Back di halaman Akses Ruang Ujian bisa dideteksi
       if (viewId === "view-portal") {
         history.pushState({ page: "portal" }, "", location.href);
       }
@@ -1089,7 +1088,7 @@
     function forceResetParticipantToLogin() {
       if (!currentUser || currentUser.isAdmin || isExamActive) return;
       if (currentViewId === "view-portal") {
-        stopCameraScanner();
+        try { stopCameraScanner(); } catch (e) {}
         currentUser = null;
         document.getElementById("login-username").value = "";
         document.getElementById("login-password").value = "";
@@ -1099,7 +1098,6 @@
       }
     }
 
-    // Deteksi tombol Home / Multitasking (Recent Apps) saat di Akses Ruang Ujian
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         if (isExamActive) {
@@ -1110,7 +1108,6 @@
       }
     });
 
-    // Deteksi tombol Kembali (Back) HP/Browser saat di Akses Ruang Ujian maupun saat Ujian
     window.addEventListener("popstate", () => {
       if (isExamActive) {
         history.pushState({ page: "exam" }, "", location.href);
@@ -1190,7 +1187,6 @@
 
       applyTenantUI();
 
-      // Selalu mulai dari Gerbang Login jika Wajib Login aktif (kecuali jika tidak wajib login)
       if (!tenantConfig.requireLogin) {
         currentUser = { nis: "TAMU", nama: "Peserta Ujian", kelas: "UMUM", isAdmin: false };
         enterPortal();
@@ -1220,7 +1216,6 @@
     // 8. JAM DIGITAL REAL-TIME (WIB) & VALIDASI JADWAL UJIAN
     // =========================================================================
     function getWIBDateObj() {
-      // Konversi akurat ke Asia/Jakarta (WIB) tanpa bergantung zona waktu perangkat
       const wibStr = new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" });
       return new Date(wibStr);
     }
@@ -1284,7 +1279,7 @@
     setInterval(updateLiveClocksAndSchedule, 1000);
 
     // =========================================================================
-    // 9. LOGIN PESERTA & ADMIN
+    // 9. LOGIN PESERTA & ADMIN (TOMBOL KELUAR AMAN)
     // =========================================================================
     function togglePassVisibility() {
       const inp = document.getElementById("login-password");
@@ -1338,28 +1333,28 @@
     }
 
     function logoutUser() {
-  try {
-    stopCameraScanner();
-  } catch (e) {}
-  try {
-    if (currentTenant) {
-      localStorage.removeItem(`exambro_user_${currentTenant}`);
+      try {
+        stopCameraScanner();
+      } catch (e) {}
+      try {
+        if (currentTenant) {
+          localStorage.removeItem(`exambro_user_${currentTenant}`);
+        }
+      } catch (e) {}
+      currentUser = null;
+      const passEl = document.getElementById("login-password");
+      const userEl = document.getElementById("login-username");
+      if (passEl) passEl.value = "";
+      if (userEl) userEl.value = "";
+      const adminBtn = document.getElementById("btn-open-admin");
+      if (adminBtn) adminBtn.classList.add("hidden");
+      showView("view-login");
     }
-  } catch (e) {}
-  currentUser = null;
-  const passEl = document.getElementById("login-password");
-  const userEl = document.getElementById("login-username");
-  if (passEl) passEl.value = "";
-  if (userEl) userEl.value = "";
-  const adminBtn = document.getElementById("btn-open-admin");
-  if (adminBtn) adminBtn.classList.add("hidden");
-  showView("view-login");
-}
 
     // =========================================================================
-    // 10. PEMINDAI QR KAMERA & GALERI
+    // 10. PEMINDAI QR KAMERA (DUKUNG LAPTOP & HP) & GALERI
     // =========================================================================
-    function openCameraScanner() async function openCameraScanner() {
+    async function openCameraScanner() {
       const wrap = document.getElementById("qr-reader-wrap");
       wrap.classList.remove("hidden");
       html5QrScanner = new Html5Qrcode("qr-reader");
@@ -1388,7 +1383,9 @@
 
     function stopCameraScanner() {
       if (html5QrScanner) {
-        html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+        try {
+          html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+        } catch (e) {}
         html5QrScanner = null;
       }
       document.getElementById("qr-reader-wrap").classList.add("hidden");
@@ -1439,7 +1436,6 @@
         cleanUrl += (cleanUrl.includes("?") ? "&" : "?") + "embedded=true";
       }
 
-      // Kunci layar penuh seketika saat tombol ditekan (user gesture langsung)
       requestFullscreenLock();
       enableWakeLock();
       history.pushState({ page: "exam" }, "", location.href);
@@ -1477,14 +1473,12 @@
       } catch (e) {}
     }
 
-    // Pantau jika layar penuh dilepas paksa saat ujian berlangsung
     document.addEventListener("fullscreenchange", handleFullscreenExit);
     document.addEventListener("webkitfullscreenchange", handleFullscreenExit);
 
     function handleFullscreenExit() {
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       if (!isFs && isExamActive && fullscreenWasEntered && !currentUser.isAdmin) {
-        // Tutup soal segera dengan tirai & hitung pelanggaran
         document.getElementById("fullscreen-curtain").style.display = "flex";
         triggerViolation("Keluar dari mode layar penuh (fullscreen) saat ujian berlangsung.");
       }
@@ -1562,8 +1556,6 @@
       reportMonitoringStatus("MENGERJAKAN", violationCount);
     }
 
-    // Catatan: window.blur sengaja tidak memicu pelanggaran saat mengklik soal di dalam iframe Google Forms
-
     function confirmFinishExam() {
       document.getElementById("modal-finish").style.display = "flex";
     }
@@ -1584,7 +1576,6 @@
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-      // Setelah selesai ujian, peserta kembali ke layar login awal agar bersih untuk sesi berikutnya
       if (!currentUser.isAdmin && tenantConfig.requireLogin !== false) {
         logoutUser();
       }
