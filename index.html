@@ -1338,11 +1338,23 @@
     }
 
     function logoutUser() {
-      stopCameraScanner();
-      currentUser = null;
-      document.getElementById("login-password").value = "";
-      showView("view-login");
+  try {
+    stopCameraScanner();
+  } catch (e) {}
+  try {
+    if (currentTenant) {
+      localStorage.removeItem(`exambro_user_${currentTenant}`);
     }
+  } catch (e) {}
+  currentUser = null;
+  const passEl = document.getElementById("login-password");
+  const userEl = document.getElementById("login-username");
+  if (passEl) passEl.value = "";
+  if (userEl) userEl.value = "";
+  const adminBtn = document.getElementById("btn-open-admin");
+  if (adminBtn) adminBtn.classList.add("hidden");
+  showView("view-login");
+}
 
     // =========================================================================
     // 10. PEMINDAI QR KAMERA & GALERI
